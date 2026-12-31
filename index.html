@@ -94,6 +94,45 @@
       100% { opacity: 0; transform: scale(1.85); }
     }
 
+    .entry-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 28px;
+      text-align: center;
+      background: radial-gradient(circle at 50% 35%, rgba(168, 85, 247, 0.25), rgba(7, 4, 18, 0.96) 72%);
+      backdrop-filter: blur(12px);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .entry-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .entry-btn {
+      margin-top: 6px;
+      background: linear-gradient(135deg, #38bdf8, #a855f7, #ff4fd8);
+      border: none;
+      color: #fff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 15px 28px;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.65), 0 10px 24px rgba(0, 0, 0, 0.45);
+      transition: transform 0.2s ease;
+    }
+
+    .entry-btn:active { transform: scale(0.95); }
+
     .phone-frame {
       position: relative;
       z-index: 2;
@@ -407,6 +446,13 @@
   </style>
 </head>
 <body>
+  <div class="entry-overlay" id="entryOverlay">
+    <div class="eyebrow">2027 Surprise</div>
+    <h1>For Humpty Dumpty</h1>
+    <p>Tap once to open your New Year surprise and start the music.</p>
+    <button type="button" class="entry-btn" id="entryBtn" onclick="enterExperience()">Tap to Open 2027 💙</button>
+  </div>
+
   <canvas id="sky"></canvas>
   <div class="blast-flash" id="blastFlash"></div>
   <div class="neon-hearts" id="neonHearts"></div>
@@ -825,6 +871,7 @@
       heartsLayer.appendChild(h);
     }
 
+    const entryOverlay = document.getElementById('entryOverlay');
     const bgAudio = document.getElementById('bgAudio');
     const musicBtn = document.getElementById('musicBtn');
     let isPlaying = false;
@@ -834,6 +881,25 @@
       musicBtn.textContent = isPlaying ? '🎵 Music On' : '🔇 Play Music';
     }
 
+    function playLocalAudio() {
+      return bgAudio.play().then(() => {
+        isPlaying = true;
+        syncMusicButton();
+        return true;
+      }).catch(() => {
+        isPlaying = false;
+        syncMusicButton();
+        musicBtn.textContent = '⚠️ Check music.mp3';
+        return false;
+      });
+    }
+
+    function enterExperience() {
+      entryOverlay.classList.add('hidden');
+      playLocalAudio();
+      spawnBurst();
+    }
+
     function toggleMusic() {
       if (isPlaying) {
         bgAudio.pause();
@@ -841,16 +907,22 @@
         syncMusicButton();
         return;
       }
-
-      bgAudio.play().then(() => {
-        isPlaying = true;
-        syncMusicButton();
-      }).catch(() => {
-        isPlaying = false;
-        syncMusicButton();
-        musicBtn.textContent = '⚠️ Check music.mp3';
-      });
+      playLocalAudio();
     }
+
+    function unlockOnFirstTouch() {
+      if (entryOverlay.classList.contains('hidden') && !isPlaying) {
+        playLocalAudio().then((ok) => {
+          if (ok) {
+            document.removeEventListener('pointerdown', unlockOnFirstTouch, true);
+            document.removeEventListener('touchstart', unlockOnFirstTouch, true);
+          }
+        });
+      }
+    }
+
+    document.addEventListener('pointerdown', unlockOnFirstTouch, { capture: true, passive: true });
+    document.addEventListener('touchstart', unlockOnFirstTouch, { capture: true, passive: true });
 
     bgAudio.addEventListener('pause', () => {
       isPlaying = false;
